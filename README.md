@@ -9,9 +9,8 @@ This project provides a core module that handles audio capture and translates re
 
 ## Main features
 
-- Capture voice/audio input
-- Convert speech to text and inject as keyboard input (typing/emulating keypresses)
-- Simple command-line entry and packaging support
+- Capture voice input through the default microphone
+- Convert speech to text and paste it into the text input field
 
 ## Repository structure
 
@@ -42,6 +41,17 @@ Note: The above descriptions indicate where to look for the core logic and packa
    python -m pip install -e .
 
 Dependencies are declared in pyproject.toml.
+
+## Usage
+
+1. Once the program is launched, an icon will appear in the system tray to indicate it is running.
+2. Select (focus) the text input field where you want the recognized speech to appear.
+3. Press and hold the configured activation key (default: ctrl) — a short high-pitched beep will play to indicate recording has started.
+4. Speak while holding the key.
+5. When you release the key the recording stops.
+6. After processing completes you will hear a short low-pitched beep, and the recognized text will be placed on the clipboard and automatically pasted into the focused text input field.
+7. To exit the program, right-click the system tray icon and select "Quit".
+
 
 ## Running from source
 
