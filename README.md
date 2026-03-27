@@ -1,76 +1,27 @@
 # VoiceKeyIn
 
-A small Python utility project for capturing voice input and converting it into keyboard input (voice-to-keystroke). The repository contains the application code, packaging configuration, and helper utilities. Speech-to-text functionality is implemented using [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with Whisper models.
+這是一個輕量級的 Python 工具專案，旨在擷取語音輸入並將其轉換為鍵盤輸入（語音轉按鍵）。本儲存庫包含應用程式程式碼、封裝設定以及輔助工具。語音轉文字 (STT) 功能是基於 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 實作，並使用 Whisper 模型。
 
+## 專案概覽
 
-## Project overview
+本專案提供了一個核心模組，負責處理音訊擷取，並將識別出的語音轉換為模擬鍵盤剪貼事件。
 
-This project provides a core module that handles audio capture and translates recognized speech into simulated keyboard events. It is organized to support both development (running from source) and packaging (creating a standalone executable with PyInstaller).
+## 主要功能
 
-## Main features
+* 透過預設麥克風擷取語音輸入。
+* 將語音轉換為文字，並自動貼上至文字輸入框中。
 
-- Capture voice input through the default microphone
-- Convert speech to text and paste it into the text input field
+## 環境建置
 
-## Repository structure
+1. 下載 [python embeddable 3.11](https://www.python.org/downloads/windows/?Windows%20embeddable%20package) 並放置到目錄 ./.python 內。
+2. 首次運行時，如果沒有.models以及相關模型，則會自動下載模型至.models目錄內。
 
-- config.json — runtime configuration and settings
-- icon.ico — application icon used for packaging
-- main.spec — PyInstaller spec file for building an executable
-- pyproject.toml — project metadata and dependencies
-- version.txt — project version
+## 使用說明
 
-src/
-- entry.py — primary command-line entry point for running the application from source
-- main.py — application entry used for packaging or launching a bundled app
-- uzil/
-  - invoker.py — small utility for invoking processes or helper commands used by the app
-- voicekeyin/
-  - voicekeyin.py — core implementation for audio capture, speech processing, and keyboard injection
-
-Note: The above descriptions indicate where to look for the core logic and packaging helpers.
-
-## Installation
-
-1. Clone the repository:
-
-   git clone <repo-url>
-
-2. Install dependencies and the package (recommended in a virtual environment):
-
-   python -m pip install -e .
-
-Dependencies are declared in pyproject.toml.
-
-## Usage
-
-1. Once the program is launched, an icon will appear in the system tray to indicate it is running.
-2. Select (focus) the text input field where you want the recognized speech to appear.
-3. Press and hold the configured activation key (default: ctrl) — a short high-pitched beep will play to indicate recording has started.
-4. Speak while holding the key.
-5. When you release the key the recording stops.
-6. After processing completes you will hear a short low-pitched beep, and the recognized text will be placed on the clipboard and automatically pasted into the focused text input field.
-7. To exit the program, right-click the system tray icon and select "Quit".
-
-
-## Running from source
-
-- Run the CLI entry point:
-
-  python src/main.py
-
-Adjust command-line options or configuration in config.json as needed.
-
-## Packaging
-
-A PyInstaller spec (main.spec) is included to build a standalone executable. To build:
-
-1. Install PyInstaller: python -m pip install pyinstaller
-2. Build with the spec file: pyinstaller main.spec
-
-The produced executable can be customized using the spec file and icon.ico.
-
-## Development
-
-- See src/voicekeyin/voicekeyin.py for the core logic.
-- Update version.txt when making releases.
+1.  程式啟動後，系統匣 (System Tray) 會出現一個圖示，代表程式正在執行。
+2.  選取（聚焦）您想要輸入文字的欄位。
+3.  **長按**設定好的觸發鍵（預設為 `Ctrl`）—— 此時會聽到一聲高頻短音，代表錄音已經開始。
+4.  按住按鍵的同時開始說話。
+5.  **放開按鍵**後，錄音即停止。
+6.  處理完成後，你會聽到一聲低頻短音，識別出的文字將會存入剪貼簿，並自動貼上到當前選取的文字輸入框。
+7.  若要結束程式，請在系統匣圖示上點擊右鍵，然後選擇「退出」。
