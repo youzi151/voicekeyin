@@ -1,0 +1,1 @@
+uv run --python ./.python/python.exe start.py

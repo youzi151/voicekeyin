@@ -15,41 +15,72 @@ class Task:
 		self.fn = None
 		# 是否停止
 		self.is_stop = False
-
-	# 保留 #
+		
 	def keep(self):
+		"""保留"""
 		self.is_stop = False
-	# 停止 #
+	
 	def stop(self):
+		"""停止"""
 		self.is_stop = True
 
 class Signal:
 	"""信號"""
 	
-	def __init(self):
+	def __init__(self):
 		# 結果
 		self.result = None
-		# 是否等待中
-		self.is_waiting = True
-
+		# 是否完成
+		self.is_finished = False
+		# 事件
+		self._event = asyncio.Event()
+	
 	def emit(self, _result = None):
 		"""發送"""
-		if not self.is_waiting:
+		if self.is_finished:
 			return
 		self.result = _result
-		self.is_waiting = False
+		self.is_finished = True
+		self._event.set()
 	
 	def reset(self):
 		"""重設"""
 		self.result = None
-		self.is_waiting = True
-
+		self.is_finished = False
+		self._event.clear()
+		
 	async def until(self):
 		"""直到(非同步)"""
-		while self.is_waiting:
-			await asyncio.sleep(0)
+		await self._event.wait()
 		return self.result
 
+class Feeder:
+	
+	def __init__(self):
+		self._is_finished = False
+		self._queue = asyncio.Queue()
+		self.on_stop = Signal()
+	
+	def feed(self, data=None):
+		self._queue.put_nowait(data)
+		
+	def stop(self):
+		self._is_finished = True
+		self._queue.put_nowait(None)
+		self.on_stop.emit()
+	
+	def __aiter__(self):
+		return self
+
+	async def __anext__(self):
+		# 如果佇列空了，這裡會「非同步地掛起」等待，直到有資料被 feed
+		data = await self._queue.get()
+		
+		# 檢查是否收到停止訊號
+		if data is None and self._is_finished:
+			raise StopAsyncIteration
+		
+		return data
 
 class Invoker:
 
@@ -64,9 +95,14 @@ class Invoker:
 		self._until_next_process_signals = list()
 		# 此次時間差 #
 		self.dt = -1
+		# 幀率限制
+		self._fps_cap_sec = 1 / 144
 
 	#== public ============
-
+	
+	def fps_cap(self, fps):
+		self._fps_cap_sec = 1 / fps
+	
 	def once(self, fn, delay):
 		"""單次任務"""
 		task = Task()
@@ -75,7 +111,7 @@ class Invoker:
 		task.target_time = time.time() + delay
 		task.fn = fn
 		self._tasks.append(task)
-
+	
 	def interval(self, fn, interval = 0):
 		"""間隔任務"""
 		task = Task()
@@ -84,7 +120,7 @@ class Invoker:
 		task.target_time = time.time()
 		task.fn = fn
 		self._tasks.append(task)
-
+	
 	def coroutine(self, coro, on_result=None, on_cancel=None):
 		"""加入協程"""
 		to_coro = {
@@ -99,21 +135,21 @@ class Invoker:
 	async def to_thread(self, fn, *args, **kwargs):
 		"""以執行緒啟動"""
 		return await asyncio.to_thread(fn, *args, **kwargs)
-
+	
 	async def until_next_process(self):
 		"""直到下次推進結束 (非同步)"""
 		signal = Signal()
 		self._until_next_process_signals.append(signal)
 		await signal.until()
-
+	
 	def start_loop(self):
 		"""開始循環"""
 		asyncio.create_task(self._coro_process())
-
+	
 	def close(self):
 		"""關閉"""
 		self._is_close = True
-
+	
 	async def until_close(self):
 		"""直到關閉"""
 		while not self._is_close: await asyncio.sleep(0)
@@ -123,7 +159,7 @@ class Invoker:
 		return await asyncio.sleep(0)
 
 	#== private ================
-
+	
 	async def _coro_process(self):
 		"""推進"""
 
@@ -168,9 +204,12 @@ class Invoker:
 			self._until_next_process_signals.clear()
 			for each in signals:
 				each.emit()
-
+			
+			processed_time = time.time() - new_time
+			sleep_time = max(self._fps_cap_sec - processed_time, 0)
+			
 			# 等待下一輪
-			await asyncio.sleep(0)
+			await asyncio.sleep(sleep_time)
 	
 	async def _do_coro(self, coro):
 		"""執行協程"""

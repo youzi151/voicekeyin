@@ -1,4 +1,8 @@
 {
+	"system":{
+		"win_title": "語音輸入",
+		"is_show_console": false
+	},
 	"voicekeyin":{
 		"model": "small",
 		"press_key": "ctrl",

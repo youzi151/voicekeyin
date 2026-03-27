@@ -1,6 +1,6 @@
+import os
 import re
 import json
-import os
 
 import winsound
 
@@ -11,12 +11,8 @@ import pyautogui
 import pyaudio
 import numpy
 
-from uzil import invoker
+from uzilpy import invoker
 
-# override model存放目錄
-MODEL_DIR = os.path.join(os.getcwd(), "models")
-os.environ["HF_HOME"] = MODEL_DIR
-os.environ["XDG_CACHE_HOME"] = MODEL_DIR
 from faster_whisper import WhisperModel
 
 # 錄音參數
@@ -48,10 +44,9 @@ class VoiceKeyIn:
 	
 	def get_cfg(self):
 		"""取得設定檔"""
-		file = open("config.json", "r", encoding="utf-8")
-		data = json.load(file)
-		file.close()
-		return data["voicekeyin"]
+		with open(os.environ["UZ_CFG_PATH"], "r", encoding="utf-8") as config_file:
+			cfg = json.load(config_file)
+		return cfg.get("voicekeyin", {})
 	
 	def init(self):
 		"""初始化"""
@@ -85,6 +80,8 @@ class VoiceKeyIn:
 		
 		# 啟用偵聽
 		self.is_listening_key = True
+		
+		print("voicekeyin start")
 	
 	
 	def update_cfg(self):
@@ -124,6 +121,8 @@ class VoiceKeyIn:
 		self._is_recording = True
 		
 		cfg = self.update_cfg()
+		
+		print("start recording")
 		
 		# 開啟錄音串流
 		p = pyaudio.PyAudio()
